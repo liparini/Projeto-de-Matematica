@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jogo de Matemática Ensino Médio 🧮</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    #game-container {
+      background: #1e1e2f;
+      border-radius: 15px;
+      padding: 30px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 10px;
+    }
+    #question {
+      font-size: 1.4rem;
+      margin: 20px 0;
+      min-height: 70px;
+    }
+    .option-btn {
+      background: #4e4e7e;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      margin: 10px 0;
+      width: 100%;
+      color: white;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .option-btn:hover {
+      background: #6363a8;
+    }
+    .correct {
+      background-color: #16a34a !important; /* verde */
+    }
+    .wrong {
+      background-color: #dc2626 !important; /* vermelho */
+    }
+    #feedback {
+      margin-top: 15px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      min-height: 50px;
+      white-space: pre-line;
+      text-align: left;
+      background: rgba(0,0,0,0.3);
+      padding: 10px;
+      border-radius: 10px;
+    }
+    #scoreboard {
+      margin-top: 20px;
+      font-size: 1.1rem;
+    }
+    #timer {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+    }
+    #restart-btn {
+      margin-top: 20px;
+      padding: 12px 30px;
+      background-color: #10b981;
+      border: none;
+      border-radius: 15px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: none;
+      color: white;
+    }
+    #restart-btn:hover {
+      background-color: #059669;
+    }
+  </style>
+</head>
+<body>
+
+<div id="game-container">
+  <h1>Jogo de Matemática Ensino Médio 🧮</h1>
+  <div id="timer">⏱️ Tempo: <span id="time">15</span>s</div>
+  <div id="question"></div>
+  <div id="options"></div>
+  <div id="feedback"></div>
+  <div id="scoreboard">Pontuação: 0</div>
+  <button id="restart-btn">Recomeçar</button>
+</div>
+
+<script>
+  const perguntas = [
+    {
+      pergunta: "Qual é a solução da equação: 2x + 5 = 15?",
+      opcoes: ["x = 5", "x = 10", "x = 7.5", "x = 2.5"],
+      correta: 0,
+      explicacao: "Para resolver 2x + 5 = 15:\nSubtraia 5 dos dois lados: 2x = 10\nDivida ambos os lados por 2: x = 5"
+    },
+    {
+      pergunta: "Qual é o valor de sin(30°)?",
+      opcoes: ["0.5", "0.866", "1", "0"],
+      correta: 0,
+      explicacao: "sin(30°) é 0.5 porque em um triângulo retângulo com ângulo de 30°, o cateto oposto é metade da hipotenusa."
+    },
+    {
+      pergunta: "Qual é o domínio da função f(x) = 1 / (x - 3)?",
+      opcoes: [
+        "Todos os reais exceto x = 3",
+        "Todos os reais exceto x = 0",
+        "Todos os reais",
+        "x > 3"
+      ],
+      correta: 0,
+      explicacao: "A função não está definida quando o denominador é zero, ou seja, quando x = 3."
+    },
+    {
+      pergunta: "Qual é o valor da derivada de f(x) = x²?",
+      opcoes: ["2x", "x", "x²", "2"],
+      correta: 0,
+      explicacao: "A derivada de x² é 2x, pois usando a regra do poder: d/dx[x^n] = n*x^(n-1)."
+    },
+    {
+      pergunta: "Qual é a forma fatorada de x² - 9?",
+      opcoes: ["(x + 3)(x - 3)", "(x - 9)(x + 9)", "(x - 3)²", "(x + 3)²"],
+      correta: 0,
+      explicacao: "x² - 9 é uma diferença de quadrados: a² - b² = (a + b)(a - b).\nAqui: (x + 3)(x - 3)."
+    }
+  ];
+
+  let pontuacao = 0;
+  let acertos = 0;
+  let erros = 0;
+  let indiceAtual = 0;
+  let tempo = 15;
+  let intervalo;
+
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const feedbackEl = document.getElementById('feedback');
+  const scoreboardEl = document.getElementById('scoreboard');
+  const timerEl = document.getElementById('time');
+  const restartBtn = document.getElementById('restart-btn');
+
+  function iniciarQuiz() {
+    pontuacao = 0;
+    acertos = 0;
+    erros = 0;
+    indiceAtual = 0;
+    tempo = 15;
+    scoreboardEl.textContent = `Pontuação: ${pontuacao}`;
+    feedbackEl.textContent = '';
+    restartBtn.style.display = 'none';
+    mostrarPergunta();
+    iniciarCronometro();
+  }
+
+  function mostrarPergunta() {
+    const p = perguntas[indiceAtual];
+    questionEl.textContent = p.pergunta;
+    optionsEl.innerHTML = '';
+    feedbackEl.textContent = '';
+    tempo = 15;
+    timerEl.textContent = tempo;
+
+    p.opcoes.forEach((opcao, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = opcao;
+      btn.classList.add('option-btn');
+      btn.onclick = () => verificarResposta(i);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function verificarResposta(resposta) {
+    clearInterval(intervalo);
+
+    const p = perguntas[indiceAtual];
+    const botoes = document.querySelectorAll('.option-btn');
+
+    botoes.forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === p.correta) btn.classList.add('correct');
+      if (i === resposta && i !== p.correta) btn.classList.add('wrong');
+    });
+
+    if (resposta === p.correta) {
+      feedbackEl.textContent = "✅ Correto!";
+      pontuacao += 10;
+      acertos++;
+    } else {
+      feedbackEl.textContent = `❌ Errado!\n${p.explicacao}`;
+      erros++;
+    }
+
+    scoreboardEl.textContent = `Pontuação: ${pontuacao}`;
+
+    setTimeout(() => {
+      indiceAtual++;
+      if (indiceAtual < perguntas.length) {
+        mostrarPergunta();
+        iniciarCronometro();
+      } else {
+        finalizarQuiz();
+      }
+    }, 5000);
+  }
+
+  function iniciarCronometro() {
+    tempo = 15;
+    timerEl.textContent = tempo;
+    intervalo = setInterval(() => {
+      tempo--;
+      timerEl.textContent = tempo;
+      if (tempo <= 0) {
+        clearInterval(intervalo);
+        verificarResposta(-1);
+      }
+    }, 1000);
+  }
+
+  function finalizarQuiz() {
+    questionEl.textContent = "🏁 Quiz Finalizado!";
+    optionsEl.innerHTML = '';
+    feedbackEl.innerHTML = `
+      ✅ Acertos: ${acertos} <br />
+      ❌ Erros: ${erros} <br />
+      🏆 Pontuação final: ${pontuacao}
+    `;
+    restartBtn.style.display = 'inline-block';
+  }
+
+  restartBtn.addEventListener('click', () => {
+    iniciarQuiz();
+  });
+
+  // Inicializa o jogo na carga da página
+  iniciarQuiz();
+</script>
+
+</body>
+</html>
